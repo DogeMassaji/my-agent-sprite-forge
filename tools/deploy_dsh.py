@@ -111,7 +111,15 @@ def validate_project(raw: str) -> Path:
     project = project.resolve()
     if not project.is_dir():
         raise DeployError(f"project path is not a directory: {project}")
-    for root in global_roots():
+    home = Path.home().resolve()
+    dsh_home = Path(os.environ.get("DSH_HOME") or home / ".dsh").expanduser().resolve()
+    agents_home = Path(os.environ.get("AGENTS_HOME") or home / ".agents").expanduser().resolve()
+    # Refuse the home directory itself and the global DSH / agent configuration trees,
+    # but allow ordinary projects that happen to live under the home directory.
+    if project == home:
+        raise DeployError(
+            f"refusing to deploy into a global/user directory ({home}); pass a project directory instead")
+    for root in (dsh_home, agents_home):
         if project == root or project.is_relative_to(root):
             raise DeployError(
                 f"refusing to deploy into a global/user directory ({root}); pass a project directory instead")

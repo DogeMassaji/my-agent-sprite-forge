@@ -89,6 +89,18 @@ def test_global_paths_are_refused(tmp_path):
     assert not (home / ".dsh" / "skills").exists()
 
 
+def test_a_project_under_the_home_directory_is_allowed(tmp_path):
+    bin_dir, log = fake_uv(tmp_path)
+    home = tmp_path / "home"
+    project = home / "workspace" / "swarm-demo"
+    project.mkdir(parents=True)
+    result = run_cli([SCRIPT, project], env=deploy_env(bin_dir, log, home))
+    assert result.returncode == 0, result.stderr
+    summary = json.loads(result.stdout)
+    assert summary["dest"] == str((project / ".dsh" / "skills").resolve())
+    assert (project / ".dsh" / "skills" / "generate2dsprite" / "SKILL.md").is_file()
+
+
 def test_deploys_into_project_dsh_with_a_local_uv_venv(tmp_path):
     bin_dir, log = fake_uv(tmp_path)
     home = tmp_path / "home"
