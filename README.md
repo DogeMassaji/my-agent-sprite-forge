@@ -10,19 +10,35 @@
 已经彻底删除：视频/动作生成、角色动画与 spritesheet 导出、地图与可玩网页、HD-2D/Blender、API 路由层与
 密钥/账单/服务商适配、游戏引擎导出、运行时 JS、展示素材和旧文档。
 
-## 安装
+## 部署到 DSH 项目（仅项目级，禁止全局）
+
+DSH 会从项目根目录（最近的含 `.git` 的祖先目录，没有仓库时就是当前目录）的 `.dsh/skills` 发现项目级技能。
+本仓库提供一个只针对 DSH 的部署脚本，**必须显式指定项目路径**，用 `uv` 把运行依赖装进该项目的
+`.dsh/venv`，并把技能复制到 `<项目>/.dsh/skills/`；不会写入 `~/.dsh`、`~/.agents` 或任何全局 Python 环境。
 
 ```bash
-git clone <this repo>
-cd my-agent-sprite-forge
-uv pip install -r requirements.txt          # 或 python -m pip install -r requirements.txt
-uv run --no-project python tools/install_skills.py --apply --host codex   # claude / grok / agents 亦可
+# 在本仓库根目录执行；<项目路径> 必填
+uv run --no-project python tools/deploy_dsh.py /path/to/your/project
 ```
 
-- 必需依赖：Python 3.10+、`numpy>=1.26`、`Pillow>=10.1`、`scipy>=1.11`。
-- 只有 `codeart2d` 渲染 SVG 时才需要 `requirements-codeart.txt`（resvg-py），PixelSpec 不需要。
-- 两个 skill 必须保持并列安装；`shared/` 是共享模块的规范副本，skill 内的是 vendored 副本，
-  修改 `shared/` 后运行 `uv run --no-project python tools/vendor_sync.py --write` 同步。
+脚本会：
+
+1. 要求并校验项目路径；拒绝用户家目录、`~/.dsh`、`~/.agents`、`$DSH_HOME`、`$AGENTS_HOME` 等全局位置；
+   如果传入的是 git 仓库的子目录，会拒绝并提示应使用的项目根目录。
+2. 用 `uv venv` 创建 `<项目>/.dsh/venv`，再用 `uv pip install --python <项目>/.dsh/venv/...`
+   安装 `requirements.txt` 和 `requirements-codeart.txt`（可用 `--without-svg` 跳过 resvg-py）。
+3. 将 `skills/` 下的技能复制到 `<项目>/.dsh/skills/`；已有同名技能会先备份到
+   `<项目>/.dsh/skills-backup-<UTC时间>/`，再替换，并写出 `.agent-sprite-forge.deploy.json`。
+   部署副本中的命令示例会自动指向 `<项目>/.dsh/venv` 的解释器，直接按 SKILL.md 执行即可，无需手工激活环境。
+
+可选参数：
+
+```bash
+uv run --no-project python tools/deploy_dsh.py /path/to/your/project --skills generate2dsprite
+uv run --no-project python tools/deploy_dsh.py /path/to/your/project --without-svg
+```
+
+部署完成后在目标项目新开一个 DSH 会话，即可看到 `generate2dsprite` 与 `codeart2d` 技能。
 
 ## 怎么用
 
@@ -63,7 +79,7 @@ PixelSpec 支持静态图、多帧静态图与调色板变体；`pixel_qa.py` �
 skills/generate2dsprite/   静态主图 + pixel look + finish/palette/pixel_reduce/pixel_edit
 skills/codeart2d/          静态 PixelSpec + SVG 渲染 + pixel_qa
 shared/                    共享模块与 JSON contracts 的规范副本
-tools/                     install_skills.py（安装/漂移检查）、vendor_sync.py（共享副本同步）
+tools/                     deploy_dsh.py（DSH 项目级 uv 部署）、install_skills.py、vendor_sync.py
 tests/                     静态功能的测试与最小 fixtures
 requirements*.txt          Python 依赖
 ```
