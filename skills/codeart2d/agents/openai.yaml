@@ -1,0 +1,7 @@
+interface:
+  display_name: "Code Art 2D (static)"
+  short_description: "Code-drawn static pixel and vector art, no image model."
+  default_prompt: "Use $codeart2d because I asked for code-drawn static art: draw it as a PixelSpec or portable SVG, render it to PNG, review it and tell me it is code-drawn."
+
+policy:
+  allow_implicit_invocation: false

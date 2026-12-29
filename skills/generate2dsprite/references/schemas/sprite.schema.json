@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/0x0funky/agent-sprite-forge/main/shared/schemas/sprite.schema.json",
+  "title": "generate2dsprite contracts",
+  "description": "Frozen contracts, version 1, for static sprite palettes, palette locks, LUTs and the approved master still. Objects stay open (additionalProperties true).",
+  "$defs": {
+    "palette_v1": {
+      "description": "A palette file. colors are ordered: a colour's position is its index in indexed exports. transparent_index (or null) names the transparent slot; locked palettes must not be re-quantised. name, when given, is also the GIMP palette name.",
+      "type": "object",
+      "required": [
+        "schema",
+        "colors",
+        "transparent_index",
+        "locked",
+        "source"
+      ],
+      "properties": {
+        "schema": {
+          "const": "generate2dsprite.palette.v1"
+        },
+        "name": {
+          "type": "string"
+        },
+        "colors": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "required": [
+              "hex"
+            ],
+            "properties": {
+              "hex": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reserved": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "transparent_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "palette_lock_v1": {
+      "description": "Record of locking a palette for an asset set, with the colour-fit report of every source (forge_palette.fit_report: measured_px, alpha_threshold, off_palette_px, partial_alpha_px, colors, palette_colors_used, mean/p95/max delta E). colors are the locked colours in index order: the sources listed here are re-applied with exactly these colours after the palette grows (forge_palette.lock_view).",
+      "type": "object",
+      "required": [
+        "schema",
+        "palette",
+        "sources"
+      ],
+      "properties": {
+        "schema": {
+          "const": "generate2dsprite.palette_lock.v1"
+        },
+        "palette": {
+          "$ref": "common.schema.json#/$defs/fileRef"
+        },
+        "colors": {
+          "description": "The locked colours in index order (#rrggbb).",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "transparent_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "common.schema.json#/$defs/relPath"
+              },
+              "sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              },
+              "fit": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "palette_luts_v1": {
+      "description": "luts.json from palette_tool.py luts: palette-swap LUTs with one colour per palette index for every row. image is the 256-wide LUT texture, one row per entry of rows, in that order; palettize is the optional RGB-cube lookup texture. Engines and export_engine read it.",
+      "type": "object",
+      "required": [
+        "schema",
+        "palette",
+        "size",
+        "rows",
+        "luts"
+      ],
+      "properties": {
+        "schema": {
+          "const": "generate2dsprite.palette_luts.v1"
+        },
+        "palette": {
+          "$ref": "common.schema.json#/$defs/fileRef"
+        },
+        "image": {
+          "$ref": "common.schema.json#/$defs/fileRef"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "transparent_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "luts": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "kind",
+              "colors"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "identity",
+                  "hitflash",
+                  "frozen",
+                  "silhouette",
+                  "skin"
+                ]
+              },
+              "colors": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/hexColor"
+                }
+              },
+              "index": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              }
+            }
+          }
+        },
+        "palettize": {
+          "type": "object",
+          "required": [
+            "image",
+            "size"
+          ],
+          "properties": {
+            "image": {
+              "$ref": "common.schema.json#/$defs/fileRef"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 64
+            },
+            "layout": {
+              "type": "string"
+            }
+          }
+        },
+        "usage": {
+          "type": "string"
+        }
+      }
+    },
+    "master_v1": {
+      "description": "master.json (master_still.py approve): the one approved master still of a static design. files.master is the opaque padded still on the flat key and files.cutout its keyed RGBA; framing is the class framing on the square canvas; transform maps source pixels to master pixels (master = scale * source + offset); references are the identity (FIRST) and style (SECOND) images attached; route names what made the still. Objects stay open.",
+      "type": "object",
+      "required": [
+        "schema",
+        "tool",
+        "created",
+        "name",
+        "identity_recap",
+        "facing",
+        "finish",
+        "class",
+        "framing",
+        "key",
+        "files",
+        "references",
+        "transform",
+        "route"
+      ],
+      "properties": {
+        "schema": {
+          "const": "generate2dsprite.master.v1"
+        },
+        "tool": {
+          "$ref": "common.schema.json#/$defs/toolInfo"
+        },
+        "created": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "identity_recap": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facing": {
+          "enum": [
+            "left",
+            "right",
+            "front",
+            "back",
+            "none"
+          ]
+        },
+        "view": {
+          "type": "string"
+        },
+        "finish": {
+          "enum": [
+            "hd",
+            "pixel",
+            "hibit"
+          ]
+        },
+        "class": {
+          "enum": [
+            "hero",
+            "mob",
+            "boss",
+            "prop"
+          ]
+        },
+        "framing": {
+          "type": "object",
+          "required": [
+            "canvas",
+            "subject_height_px",
+            "top_margin_px"
+          ],
+          "properties": {
+            "canvas": {
+              "$ref": "common.schema.json#/$defs/size2"
+            },
+            "subject_height_px": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "top_margin_px": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "subject_bbox": {
+              "$ref": "common.schema.json#/$defs/box"
+            },
+            "anchor": {
+              "$ref": "common.schema.json#/$defs/point2"
+            }
+          }
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        },
+        "files": {
+          "type": "object",
+          "required": [
+            "master",
+            "cutout",
+            "source",
+            "spec"
+          ],
+          "properties": {
+            "master": {
+              "$ref": "common.schema.json#/$defs/fileRef"
+            },
+            "cutout": {
+              "$ref": "common.schema.json#/$defs/fileRef"
+            },
+            "source": {
+              "$ref": "common.schema.json#/$defs/fileRef"
+            },
+            "spec": {
+              "$ref": "common.schema.json#/$defs/fileRef"
+            },
+            "prompt": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/fileRef"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "path"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "identity",
+                  "style"
+                ]
+              },
+              "path": {
+                "$ref": "common.schema.json#/$defs/relPath"
+              },
+              "sha256": {
+                "anyOf": [
+                  {
+                    "$ref": "common.schema.json#/$defs/sha256"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "what": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "transform": {
+          "type": "object",
+          "required": [
+            "scale",
+            "offset"
+          ],
+          "properties": {
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "offset": {
+              "$ref": "common.schema.json#/$defs/point2"
+            }
+          }
+        },
+        "route": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "type": "object"
+        },
+        "matte": {
+          "type": "object"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

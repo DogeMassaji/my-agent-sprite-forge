@@ -1,0 +1,61 @@
+{
+  "description": "Canonical shared files and the byte-identical copies each kept skill ships (skills never import across skill folders). Edit only the canonical, then run python tools/vendor_sync.py --write followed by --check. Paths are relative to the repository root.",
+  "files": [
+    {
+      "canonical": "shared/forge_core.py",
+      "targets": [
+        "skills/codeart2d/scripts/forge_core.py",
+        "skills/generate2dsprite/scripts/forge_core.py"
+      ]
+    },
+    {
+      "canonical": "shared/forge_matte.py",
+      "targets": [
+        "skills/generate2dsprite/scripts/forge_matte.py"
+      ]
+    },
+    {
+      "canonical": "shared/forge_palette.py",
+      "targets": [
+        "skills/generate2dsprite/scripts/forge_palette.py"
+      ]
+    },
+    {
+      "canonical": "shared/forge_hibit.py",
+      "targets": [
+        "skills/generate2dsprite/scripts/forge_hibit.py"
+      ]
+    },
+    {
+      "canonical": "shared/forge_pixelgrid.py",
+      "targets": [
+        "skills/generate2dsprite/scripts/forge_pixelgrid.py"
+      ]
+    },
+    {
+      "canonical": "shared/forge_schema.py",
+      "targets": [
+        "skills/codeart2d/scripts/forge_schema.py"
+      ]
+    },
+    {
+      "canonical": "shared/schemas/common.schema.json",
+      "targets": [
+        "skills/codeart2d/references/schemas/common.schema.json",
+        "skills/generate2dsprite/references/schemas/common.schema.json"
+      ]
+    },
+    {
+      "canonical": "shared/schemas/sprite.schema.json",
+      "targets": [
+        "skills/generate2dsprite/references/schemas/sprite.schema.json"
+      ]
+    },
+    {
+      "canonical": "shared/schemas/codeart.schema.json",
+      "targets": [
+        "skills/codeart2d/references/schemas/codeart.schema.json"
+      ]
+    }
+  ]
+}
