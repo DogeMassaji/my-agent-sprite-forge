@@ -27,8 +27,8 @@ uv run --no-project python tools/deploy_dsh.py /path/to/your/project
    如果传入的是 git 仓库的子目录，会拒绝并提示应使用的项目根目录。
 2. 用 `uv venv` 创建 `<项目>/.dsh/venv`，再用 `uv pip install --python <项目>/.dsh/venv/...`
    安装 `requirements.txt` 和 `requirements-codeart.txt`（可用 `--without-svg` 跳过 resvg-py）。
-3. 将 `skills/` 下的技能复制到 `<项目>/.dsh/skills/`；已有同名技能会先备份到
-   `<项目>/.dsh/skills-backup-<UTC时间>/`，再替换，并写出 `.agent-sprite-forge.deploy.json`。
+3. 将 `skills/` 下的技能复制到 `<项目>/.dsh/skills/`；已有同名技能会直接替换，
+   并写出 `.agent-sprite-forge.deploy.json`。
    部署副本中的命令示例会自动指向 `<项目>/.dsh/venv` 的解释器，直接按 SKILL.md 执行即可，无需手工激活环境。
 
 可选参数：

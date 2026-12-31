@@ -12,9 +12,9 @@ What it does:
      requirements (requirements.txt + requirements-codeart.txt) into that venv only.
      No global Python packages are touched.
   3. Copies the selected skills to <project>/.dsh/skills/<skill>, replacing an older
-     copy after backing it up beside the skills folder.  The deployed Markdown files
-     point their command examples at the project-local venv interpreter so the skills
-     run inside the target project without activating anything.
+     copy in place.  The deployed Markdown files point their command examples at the
+     project-local venv interpreter so the skills run inside the target project
+     without activating anything.
 
 DSH discovers project skills in <projectRoot>/.dsh/skills (nearest ancestor with .git,
 or the current directory when there is no repository).  Passing a subdirectory of a
@@ -189,19 +189,6 @@ def patch_command_examples(skill_dir: Path, python: Path) -> None:
 def deploy_skills(project: Path, skills: list[str], python: Path) -> dict:
     dest_root = project / ".dsh" / "skills"
     dest_root.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    backup = project / ".dsh" / f"skills-backup-{stamp}"
-    while os.path.lexists(backup):
-        backup = project / ".dsh" / f"skills-backup-{stamp}-{uuid.uuid4().hex[:6]}"
-    existing = [skill for skill in skills if os.path.lexists(dest_root / skill)]
-    if existing:
-        backup.mkdir(parents=True)
-        for skill in existing:
-            source_path = dest_root / skill
-            if source_path.is_symlink():
-                os.symlink(os.readlink(source_path), backup / skill)
-            else:
-                shutil.copytree(source_path, backup / skill, symlinks=True)
     stage = project / ".dsh" / f".skills-stage-{uuid.uuid4().hex[:8]}"
     stage.mkdir()
     swapped: list[str] = []
@@ -235,7 +222,6 @@ def deploy_skills(project: Path, skills: list[str], python: Path) -> dict:
             "python": str(python),
             "skills": skills,
             "files": files,
-            "backup": str(backup) if existing else None,
         }
         temporary = dest_root / f".{MANIFEST_NAME}.{uuid.uuid4().hex[:8]}.tmp"
         temporary.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -251,13 +237,11 @@ def deploy_skills(project: Path, skills: list[str], python: Path) -> dict:
             old = stage / ".old" / skill
             if old.exists() or old.is_symlink():
                 os.replace(old, target)
-        if existing:
-            shutil.rmtree(backup, ignore_errors=True)
         raise
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     return {"dest": str(dest_root), "skills": skills, "files": len(files),
-            "backup": str(backup) if existing else None, "manifest": str(dest_root / MANIFEST_NAME)}
+            "manifest": str(dest_root / MANIFEST_NAME)}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -289,7 +273,6 @@ def main(argv: list[str] | None = None) -> int:
             "python": str(python),
             "skills": deployed["skills"],
             "files": deployed["files"],
-            "backup": deployed["backup"],
             "manifest": deployed["manifest"],
         }
     except (DeployError, OSError) as error:

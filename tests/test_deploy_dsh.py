@@ -136,7 +136,7 @@ def test_deploys_into_project_dsh_with_a_local_uv_venv(tmp_path):
         assert f'"{python}" "<skill-dir>/scripts/' in text
         assert 'python "<skill-dir>/' not in text
     manifest = json.loads((dest / ".agent-sprite-forge.deploy.json").read_text(encoding="utf-8"))
-    assert manifest["venv"] == str(venv.resolve()) and manifest["backup"] is None
+    assert manifest["venv"] == str(venv.resolve()) and "backup" not in manifest
     assert {entry["path"].split("/")[0] for entry in manifest["files"]} == {"codeart2d", "generate2dsprite"}
 
 
@@ -157,7 +157,7 @@ def test_deploy_can_select_skills_and_skip_svg_dependencies(tmp_path):
     assert pip[4:] == ["-r", str(REPO_ROOT / "requirements.txt")]
 
 
-def test_redeploy_backs_up_the_previous_copy(tmp_path):
+def test_redeploy_replaces_the_previous_copy_without_backup(tmp_path):
     bin_dir, log = fake_uv(tmp_path)
     home = tmp_path / "home"
     home.mkdir()
@@ -171,9 +171,9 @@ def test_redeploy_backs_up_the_previous_copy(tmp_path):
     second = run_cli([SCRIPT, project], env=env)
     assert second.returncode == 0, second.stderr
     summary = json.loads(second.stdout)
-    backup = Path(summary["backup"])
-    assert backup.is_dir() and (backup / "generate2dsprite" / "local-edit.txt").read_text(encoding="utf-8") == "old"
+    assert "backup" not in summary
     assert not (dest / "generate2dsprite" / "local-edit.txt").exists()
+    assert not list((project / ".dsh").glob("skills-backup-*"))
 
 
 def test_git_subdirectory_is_refused_with_the_project_root(tmp_path):
