@@ -71,7 +71,7 @@ uv run --no-project python skills/codeart2d/scripts/svg_render.py render \
   --output-dir out/potions-v1 --zoom 4
 ```
 
-PixelSpec 支持静态图、多帧静态图与调色板变体；`pixel_qa.py` 可生成 1x/2x/4x 评审图并输出 QA 报告。
+PixelSpec 支持静态图、多帧静态图与调色板变体；`pixel_qa.py` 输出 QA 报告。
 
 ## 目录
 

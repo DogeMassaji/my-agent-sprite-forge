@@ -60,7 +60,7 @@ QA_METHOD = ("render_pixelspec.py: every published frame PNG is read back and me
              "outline, 4-neighbour outline gaps and L-corners); each check is the worst frame against its gate "
              "in codeart_core.QA_PIXEL_GATES")
 QA_NOT_PROVEN = (
-    "Readability, silhouette and appeal at game scale; check them on a review sheet (pixel_qa.py --review).",
+    "Readability, silhouette and appeal at game scale; look at the preview and frames.",
     "Motion, timing and spacing between frames; numbers do not judge animation quality.",
     "That the art matches the brief and the intent of the spec.",
 )

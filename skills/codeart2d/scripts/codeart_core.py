@@ -12,7 +12,7 @@ Sections:
   pixels     add_outline, snap_exact, Ramp, pixel_finish
   pixelspec  render_pixelspec
   qa         qa_pixels, detect_grid
-  review     upscale_nearest, review_sheet
+  preview    upscale_nearest
   masks      inside_polygon, distance_field (shared by the codeart2d map and plate tools)
   output     case_clash, save_png, write_codeart_meta
 
@@ -56,7 +56,7 @@ from typing import Any, Mapping, Sequence
 import xml.etree.ElementTree as ET
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:
@@ -1827,149 +1827,13 @@ def detect_grid(rgba: Any, max_period: int = 24, tol: int = 24, min_score: float
             "chance_rate": round(1.0 / period, 3), "has_grid": bool(score >= min_score)}
 
 
-# ----------------------------------------------------------------------------- review sheet
-
-REVIEW_PAD = 8
-REVIEW_GAP = 4
-REVIEW_LINE = 12
-REVIEW_SWATCH = 12
-REVIEW_MIN_CONTENT = 224
-REVIEW_BACKGROUNDS = {"light": ((236, 236, 240), (236, 236, 240)), "dark": ((36, 38, 48), (36, 38, 48)),
-                      "checker": ((214, 214, 222), (170, 170, 182))}
-_REVIEW_SHEET_COLOUR = (200, 200, 206)
-_ONION_PREVIOUS, _ONION_NEXT, _ANCHOR = (220, 60, 60), (60, 90, 220), (255, 0, 255)
-
+# ----------------------------------------------------------------------------- preview scale
 
 def upscale_nearest(rgba: Any, scale: int) -> np.ndarray:
     """Integer nearest-neighbour upscale (the only resampling used for pixel-art previews)."""
     if isinstance(scale, bool) or not isinstance(scale, int) or scale < 1:
         raise CodeArtError(f"scale must be a positive integer, got {scale!r}")
     return np.repeat(np.repeat(_as_rgba(rgba), scale, axis=0), scale, axis=1)
-
-
-def _background(name: str, height: int, width: int, cell: int) -> np.ndarray:
-    if name not in REVIEW_BACKGROUNDS:
-        raise CodeArtError(f"unknown review background {name!r}; use {', '.join(REVIEW_BACKGROUNDS)}")
-    first, second = REVIEW_BACKGROUNDS[name]
-    ys, xs = np.indices((height, width))
-    checker = ((ys // cell + xs // cell) % 2).astype(bool)
-    out = np.empty((height, width, 4), np.uint8)
-    out[..., :3] = np.where(checker[..., None], second, first)
-    out[..., 3] = 255
-    return out
-
-
-def _over(base: np.ndarray, top: np.ndarray) -> np.ndarray:
-    return np.asarray(Image.alpha_composite(Image.fromarray(base), Image.fromarray(top))).copy()
-
-
-def _ghost(frame: np.ndarray, colour: tuple[int, int, int]) -> np.ndarray:
-    out = np.zeros_like(frame)
-    out[..., :3] = colour
-    out[..., 3] = (frame[..., 3].astype(np.uint16) * 35 // 100).astype(np.uint8)
-    return out
-
-
-def _qa_lines(qa: Any) -> list[str]:
-    if qa is None:
-        return []
-    if isinstance(qa, Mapping):
-        lines = []
-        for key, value in qa.items():
-            if str(key).endswith("_examples"):
-                continue
-            if isinstance(value, Mapping):
-                value = ", ".join(f"{k}={v}" for k, v in value.items() if isinstance(v, (int, float, str, bool)))
-            elif isinstance(value, (list, tuple)):
-                value = ", ".join(map(str, value))[:96]
-            lines.append(f"{key}: {value}")
-        return lines
-    keys = ("partial_alpha", "off_palette", "orphans", "l_corners", "outline_gaps", "colors")
-    return [f"frame {index}: " + ", ".join(f"{k}={item[k]}" for k in keys if item.get(k) is not None)
-            for index, item in enumerate(qa)]
-
-
-def review_sheet(frames: Any, *, scales: Sequence[int] = (1, 2, 4),
-                 backgrounds: Sequence[str] = ("light", "dark", "checker"), onion: bool = True, palette: Any = None,
-                 qa: Any = None, anchor: Sequence[float] | None = None, title: str = "codeart2d review",
-                 loop: bool = True) -> Image.Image:
-    """Contact sheet for reviewing code art at game size (RGBA Pillow image).
-
-    Layout in px for n frames of W x H (text is ASCII and clipped, so sizes never
-    depend on the font):
-      width  = 2*PAD + max(MIN_CONTENT, n*W*s + (n-1)*GAP for every scale s)
-      height = 2*PAD + LINE*(2 + QA lines)            title, size line, QA lines
-             + per scale s and background b: LINE + H*s + GAP
-             + onion block when n > 1: LINE + H*max(scales) + GAP
-             + swatch block with a palette: LINE + rows*(SWATCH + GAP)
-    Frames are nearest-upscaled on light, dark and checker (2 logical px squares)
-    backgrounds. The onion row puts the previous frame (red) and the next (blue) behind
-    each frame, wrapping when `loop`, and a magenta cross at `anchor` (pixel-edge
-    coordinates). qa is a dict (one "key: value" line each) or a list of qa_pixels
-    dicts (one line per frame).
-    """
-    frames = [_as_rgba(frame) for frame in (frames if isinstance(frames, (list, tuple)) else [frames])]
-    if not frames or len({frame.shape for frame in frames}) != 1:
-        raise CodeArtError("review_sheet needs one or more frames of the same size")
-    if not scales or any(isinstance(s, bool) or not isinstance(s, int) or s < 1 for s in scales):
-        raise CodeArtError("review scales must be positive integers")
-    height, width = frames[0].shape[:2]
-    count = len(frames)
-    onion_scale = max(scales) if onion and count > 1 else 0
-    content = max([REVIEW_MIN_CONTENT] + [count * width * s + (count - 1) * REVIEW_GAP for s in scales])
-    swatches = [tuple(int(v) for v in rgb) for rgb in _palette_rgb(palette)] if palette is not None else []
-    per_row = max(1, (content + REVIEW_GAP) // (REVIEW_SWATCH + REVIEW_GAP))
-    text = [title, f"{count} frame(s), {width}x{height} px, nearest x{'/'.join(map(str, scales))}"] + _qa_lines(qa)
-    sheet_height = (2 * REVIEW_PAD + REVIEW_LINE * len(text)
-                    + sum(REVIEW_LINE + height * s + REVIEW_GAP for s in scales for _ in backgrounds)
-                    + (REVIEW_LINE + height * onion_scale + REVIEW_GAP if onion_scale else 0)
-                    + (REVIEW_LINE + -(-len(swatches) // per_row) * (REVIEW_SWATCH + REVIEW_GAP) if swatches else 0))
-    sheet = np.empty((sheet_height, content + 2 * REVIEW_PAD, 4), np.uint8)
-    sheet[..., :3], sheet[..., 3] = _REVIEW_SHEET_COLOUR, 255
-    labels = [(REVIEW_PAD + REVIEW_LINE * i, line) for i, line in enumerate(text)]
-    top = REVIEW_PAD + REVIEW_LINE * len(text)
-
-    def paste(cell: np.ndarray, row_top: int, index: int, scale: int) -> None:
-        left = REVIEW_PAD + index * (width * scale + REVIEW_GAP)
-        sheet[row_top:row_top + cell.shape[0], left:left + cell.shape[1]] = cell
-
-    for scale in scales:
-        for name in backgrounds:
-            labels.append((top, f"x{scale} {name}"))
-            top += REVIEW_LINE
-            for index, frame in enumerate(frames):
-                backdrop = _background(name, height * scale, width * scale, 2 * scale)
-                paste(_over(backdrop, upscale_nearest(frame, scale)), top, index, scale)
-            top += height * scale + REVIEW_GAP
-    if onion_scale:
-        labels.append((top, f"x{onion_scale} onion: previous red, next blue" + (", anchor magenta" if anchor else "")))
-        top += REVIEW_LINE
-        for index, frame in enumerate(frames):
-            cell = _background("light", height, width, 2)
-            for other, colour in ((index - 1, _ONION_PREVIOUS), (index + 1, _ONION_NEXT)):
-                if loop or 0 <= other < count:
-                    cell = _over(cell, _ghost(frames[other % count], colour))
-            cell = upscale_nearest(_over(cell, frame), onion_scale)
-            if anchor is not None:
-                ax, ay = (int(round(float(v) * onion_scale)) for v in anchor)
-                arm = 2 * onion_scale
-                cell[max(0, ay - 1):ay + 1, max(0, ax - arm):ax + arm, :3] = _ANCHOR
-                cell[max(0, ay - arm):ay + arm, max(0, ax - 1):ax + 1, :3] = _ANCHOR
-            paste(cell, top, index, onion_scale)
-        top += height * onion_scale + REVIEW_GAP
-    if swatches:
-        labels.append((top, f"palette: {len(swatches)} colour(s)"))
-        top += REVIEW_LINE
-        for index, rgb in enumerate(swatches):
-            y = top + (index // per_row) * (REVIEW_SWATCH + REVIEW_GAP)
-            x = REVIEW_PAD + (index % per_row) * (REVIEW_SWATCH + REVIEW_GAP)
-            sheet[y:y + REVIEW_SWATCH, x:x + REVIEW_SWATCH, :3] = rgb
-    image = Image.fromarray(sheet)
-    draw = ImageDraw.Draw(image)
-    font = ImageFont.load_default()
-    for y, line in labels:
-        draw.text((REVIEW_PAD, y), _ascii(line), fill=(16, 16, 24, 255), font=font)
-    return image
 
 
 # ----------------------------------------------------------------------------- masks
@@ -2103,7 +1967,7 @@ QA_PIXELS_METHOD = ("codeart_core.qa_pixels: census of the rendered 8-bit RGBA p
                     "lookup, 4-neighbour outline gaps and L-corners), each against its gate in "
                     "codeart_core.QA_PIXEL_GATES")
 QA_PIXELS_NOT_PROVEN = (
-    "Readability, silhouette and appeal at game scale; check them on the review sheet.",
+    "Readability, silhouette and appeal at game scale; look at the preview and frames.",
     "Motion, timing and consistency between frames.",
     "That the art matches the brief and the intent of the spec.",
     "That the metrics were measured on the listed outputs: write_codeart_meta records them as given.",

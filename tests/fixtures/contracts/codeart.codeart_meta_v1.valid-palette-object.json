@@ -25,7 +25,7 @@
     "status": "pass",
     "method": "codeart_core.qa_pixels: census of the rendered 8-bit RGBA pixels (partial alpha, exact palette lookup, 4-neighbour outline gaps and L-corners), each against its gate in codeart_core.QA_PIXEL_GATES",
     "notProven": [
-      "Readability, silhouette and appeal at game scale; check them on the review sheet.",
+      "Readability, silhouette and appeal at game scale; look at the preview and frames.",
       "Palette conformance: qa_pixels was given no palette."
     ],
     "checks": [

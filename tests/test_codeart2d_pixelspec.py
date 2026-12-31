@@ -478,14 +478,13 @@ def test_pixel_qa_help_is_ascii_under_cp1252_and_cp950():
     assert_cli_help("codeart2d", "pixel_qa")
 
 
-def test_pixel_qa_refuses_existing_report_or_review(tmp_path, capsys):
+def test_pixel_qa_refuses_existing_report(tmp_path, capsys):
     frames = slime_frames(tmp_path / "frames")
-    for flag in ("--report", "--review"):
-        existing = tmp_path / f"existing{flag}.out"
-        existing.write_text("keep", encoding="utf-8")
-        code, _, stderr = pixel_qa(capsys, "--input", *frames, flag, existing)
-        assert code == 1 and "refusing to replace existing file" in stderr
-        assert existing.read_text(encoding="utf-8") == "keep"
+    existing = tmp_path / "existing-report.out"
+    existing.write_text("keep", encoding="utf-8")
+    code, _, stderr = pixel_qa(capsys, "--input", *frames, "--report", existing)
+    assert code == 1 and "refusing to replace existing file" in stderr
+    assert existing.read_text(encoding="utf-8") == "keep"
 
 
 def test_pixel_qa_strict_fails_on_off_palette_pixels_and_writes_nothing(tmp_path, capsys):
@@ -495,12 +494,12 @@ def test_pixel_qa_strict_fails_on_off_palette_pixels_and_writes_nothing(tmp_path
     y, x = np.argwhere(pixels[..., 3] == 255)[10]
     pixels[y, x, :3] = (255, 0, 255)
     core.save_png(pixels, frames[1])
-    report, review = tmp_path / "qa.json", tmp_path / "review.png"
+    report = tmp_path / "qa.json"
     code, stdout, stderr = pixel_qa(capsys, "--input", str(tmp_path / "frames" / "*.png"), "--palette", SLIME,
-                                    "--variant", "blue", "--strict", "--report", report, "--review", review)
+                                    "--variant", "blue", "--strict", "--report", report)
     assert code == 1 and stdout == ""
     assert "strict QA failed" in stderr and "off_palette 1 (limit 0) in squash.png" in stderr
-    assert not report.exists() and not review.exists()
+    assert not report.exists()
     assert not [path for path in tmp_path.iterdir() if path.name.endswith(".tmp")]
     # Without --strict the report is written, and the failed QA still exits 1 (D26).
     code, stdout, stderr = pixel_qa(capsys, "--input", *frames, "--palette", SLIME, "--variant", "blue",
@@ -510,34 +509,29 @@ def test_pixel_qa_strict_fails_on_off_palette_pixels_and_writes_nothing(tmp_path
     assert read_json(report)["status"] == "fail"
 
 
-def test_pixel_qa_writes_a_review_sheet_and_a_qa_envelope(tmp_path, capsys):
-    """Acceptance B18-T3: a review sheet is written; the report is a common QA envelope."""
+def test_pixel_qa_writes_a_qa_envelope(tmp_path, capsys):
+    """Acceptance B18-T3: the report is a common QA envelope."""
     frames = slime_frames(tmp_path / "art" / "frames")
-    report, review = tmp_path / "qa" / "qa.json", tmp_path / "qa" / "review.png"
+    report = tmp_path / "qa" / "qa.json"
     code, stdout, stderr = pixel_qa(
         capsys, "--input", str(tmp_path / "art" / "frames" / "*.png"), "--palette", SLIME, "--variant", "blue",
-        "--outline", "k", "--anchor", "16,31", "--review", review, "--scales", "1,2,4", "--bg", "light,dark,checker",
-        "--onion", "--strict", "--report", report)
+        "--outline", "k", "--anchor", "16,31", "--onion", "--strict", "--report", report)
     assert code == 0, stderr
     summary = summary_of(stdout)
-    assert summary["status"] == "pass" and summary["review"] == str(review.resolve())
+    assert summary["status"] == "pass" and "review" not in summary
     data = read_json(report)
     assert_valid_contract(data, "common", "qaEnvelope", skill="codeart2d")
     assert data["tool"] == {"name": "pixel_qa.py", "version": "1.1.3"}
     assert [item["path"] for item in data["inputs"]] == [
         "../art/frames/rest.png", "../art/frames/squash.png", "../art/frames/stretch.png",
         ref_path(SLIME, report.parent)]
-    assert data["outputs"] == [{"path": "review.png", "sha256": RENDER.forge_core.sha256_file(review),
-                                "bytes": review.stat().st_size}]
+    assert data["outputs"] == []
     checks = {check["id"]: check for check in data["checks"]}
     assert {name: checks[name]["status"] for name in ("partial_alpha", "off_palette", "outline_gaps", "l_corners",
                                                       "anchor", "same_size", "loop_seam")} == dict.fromkeys(
         ("partial_alpha", "off_palette", "outline_gaps", "l_corners", "anchor", "same_size", "loop_seam"), "pass")
     assert [frame["ground_gap_px"] for frame in data["frames"]] == [0, 0, 0]
-    expected = core.review_sheet([rgba(path) for path in frames], scales=(1, 2, 4), onion=True,
-                                 palette=read_json(SLIME)["palette"], qa=[{}] * 3, anchor=(16, 31))
-    with Image.open(review) as image:
-        assert image.mode == "RGBA" and image.size == expected.size
+    assert sorted(path.name for path in (tmp_path / "qa").iterdir()) == ["qa.json"]
 
 
 def test_pixel_qa_variant_palette_and_meta_palette(tmp_path, capsys):
@@ -656,13 +650,10 @@ def test_missing_numpy_prints_the_pip_command_not_a_traceback(tmp_path, tool, ar
     assert help_result.returncode == 0 and "usage:" in help_result.stdout, "help works without numpy"
 
 
-def test_oversized_previews_and_review_sheets_are_refused(tmp_path, capsys):
+def test_oversized_previews_are_refused(tmp_path, capsys):
     """A huge integer upscale fails fast with a hint instead of allocating gigabytes."""
     code, _, stderr = render(capsys, "--spec", WALKER, "--output-dir", tmp_path / "out", "--preview-scale", "64")
     assert code == 1 and "lower --preview-scale" in stderr and not (tmp_path / "out").exists()
-    frames = slime_frames(tmp_path / "frames")
-    code, _, stderr = pixel_qa(capsys, "--input", *frames, "--review", tmp_path / "review.png", "--scales", "128")
-    assert code == 1 and "smaller --scales" in stderr and not (tmp_path / "review.png").exists()
 
 
 def test_bom_spec_is_read_and_builtin_validator_is_used(tmp_path, capsys):

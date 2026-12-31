@@ -143,5 +143,5 @@ out/slime-v1/
 - Reuse poses and frame overrides to make static alternate images from one spec; frames
   that repeat are stored once.
 - Keep rows the same length inside a pose so the art stays aligned in diffs.
-- Read the review sheet at 1x and 2x before adding detail; at 16 to 32 px every pixel
-  is a decision.
+- Read the preview and frames at 1x and 2x before adding detail; at 16 to 32 px every
+  pixel is a decision.

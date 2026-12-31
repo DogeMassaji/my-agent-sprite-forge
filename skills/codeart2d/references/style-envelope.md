@@ -38,19 +38,17 @@ stylized code-art alternative.
 2. Check the request against the table above.
 3. Pick the representation: PixelSpec for pixel sprites and props, SVG for flat vector art
    and crisp pixel art built from shapes.
-4. Write the spec, render it, and open the review sheet from `pixel_qa.py --review`
-   (1x/2x/4x nearest, light/dark/checker backgrounds, onion skin, palette swatches, QA
-   numbers). Fix the text and render again. After three rounds without approval, ask the
-   user.
+4. Write the spec, render it, and open the preview and rendered frames at 1x/2x nearest.
+   Fix the text and render again. After three rounds without approval, ask the user.
 5. Get the user's approval on the main image before making more variants.
 
 ```text
-python "<skill-dir>/scripts/pixel_qa.py" --input "out/hero-v1/base/frames/*.png" --palette out/hero-v1/codeart-meta.json --review out/hero-review.png --anchor 16,31 --report out/hero-qa.json
+python "<skill-dir>/scripts/pixel_qa.py" --input "out/hero-v1/base/frames/*.png" --palette out/hero-v1/codeart-meta.json --anchor 16,31 --report out/hero-qa.json
 ```
 
 The numbers catch symptoms (partial alpha, colours outside the palette, outline gaps,
 L-corners, a root outside the canvas). They do not judge appeal or anatomy; look at the
-review sheet yourself.
+preview and frames yourself.
 
 ## Making code art look intentional
 

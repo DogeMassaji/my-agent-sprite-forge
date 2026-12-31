@@ -1,6 +1,6 @@
 ---
 name: codeart2d
-description: Draw static pixel art and flat vector art from code, with no image model — pixel sprites, props and palette variants from a PixelSpec; flat vector props, UI and icons from portable SVG; palette-exact static PNG output with QA and review sheets. Use only when the user explicitly asks for code-drawn static pixel or vector art. Not for painterly, detailed or likeness art, animation, maps, FX, video or anything that needs an image model. Always disclose the result as code-drawn.
+description: Draw static pixel art and flat vector art from code, with no image model — pixel sprites, props and palette variants from a PixelSpec; flat vector props, UI and icons from portable SVG; palette-exact static PNG output with QA. Use only when the user explicitly asks for code-drawn static pixel or vector art. Not for painterly, detailed or likeness art, animation, maps, FX, video or anything that needs an image model. Always disclose the result as code-drawn.
 ---
 
 # Code Art 2D (static images)
@@ -59,7 +59,7 @@ gradients.
 | Flat vector character, prop, UI or icon | portable SVG with palette classes ([svg-profile.md](references/svg-profile.md)), then `svg_render.py render --svg <svg> --palette <palette.json> --output-dir <new> --zoom N` |
 | Crisp pixel art drawn with SVG shapes | `svg_render.py render --crisp --zoom N --strict-qc` |
 | Check an SVG before rendering | `svg_render.py lint --svg <svg> --profile portable` (add `--compile --palette <p>`) |
-| QA static pixel PNGs | `pixel_qa.py --input "<glob>" --palette <palette, spec or codeart-meta.json> --review <new.png> --onion --strict --report <new.json>` |
+| QA static pixel PNGs | `pixel_qa.py --input "<glob>" --palette <palette, spec or codeart-meta.json> --onion --strict --report <new.json>` |
 
 ## Rules
 
@@ -68,12 +68,12 @@ gradients.
   `<image>`, feTurbulence, feDisplacementMap or mix-blend-mode; pixel art adds
   `shape-rendering="crispEdges"` and no gradients, masks, filters or opacity.
 - Keep rows the same length inside a pose so the art stays aligned in diffs.
-- Read the review sheet at 1x and 2x before adding detail; at 16 to 32 px every pixel is
-  a decision.
+- Read the preview and frames at 1x and 2x before adding detail; at 16 to 32 px every
+  pixel is a decision.
 
 ## Acceptance
 
-Look at the preview and review sheets at game size and 1x before reporting
+Look at the preview and rendered frames at game size and 1x before reporting
 ([style-envelope.md](references/style-envelope.md) has the review loop). Quote the QA
 status and failed checks from the JSON summary. Report every WARN or FAIL check verbatim
 (id, value, threshold, files) from each published QA envelope; never say "all checks

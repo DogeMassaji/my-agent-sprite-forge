@@ -1,4 +1,4 @@
-"""codeart2d core library: SVG compile/lint, rasterizer doctor, pixel finishing, PixelSpec, QA, review, meta.
+"""codeart2d core library: SVG compile/lint, rasterizer doctor, pixel finishing, PixelSpec, QA, meta.
 
 All inputs are synthetic. Raster fixtures in tests/fixtures/codeart/raster come from the design
 raster-test corpus (see goldens.json); slime.pixelspec.json is the code-generated design prototype
@@ -693,28 +693,7 @@ def test_detect_grid_no_grid_on_painted_crop():
     assert flat["period"] == 1 and flat["score"] == 0.0
 
 
-# ----------------------------------------------------------------------------- A3-T7 review + meta
-
-def test_review_sheet_dimensions():
-    frames = [core.render_pixelspec(SLIME, name, "blue")[8:32, 8:24] for name in ("rest", "squash")]
-    qa = {"partial_alpha": 0, "off_palette": 0, "outline_gaps": 0}
-    sheet = core.review_sheet(frames, palette=SLIME["palette"], qa=qa, anchor=(8, 23))
-    width, height, count, scales = 16, 24, 2, (1, 2, 4)
-    content = max(core.REVIEW_MIN_CONTENT, count * width * 4 + (count - 1) * core.REVIEW_GAP)
-    expected_height = (2 * core.REVIEW_PAD + core.REVIEW_LINE * (2 + len(qa))
-                       + sum(core.REVIEW_LINE + height * s + core.REVIEW_GAP for s in scales) * 3
-                       + core.REVIEW_LINE + height * 4 + core.REVIEW_GAP
-                       + core.REVIEW_LINE + core.REVIEW_SWATCH + core.REVIEW_GAP)
-    assert sheet.size == (content + 2 * core.REVIEW_PAD, expected_height) == (240, 864)
-    assert sheet.mode == "RGBA"
-    wide = core.review_sheet([np.zeros((10, 70, 4), np.uint8)] * 3, scales=(2,), backgrounds=("dark",), onion=False)
-    assert wide.size == (2 * core.REVIEW_PAD + 3 * 140 + 2 * core.REVIEW_GAP,
-                         2 * core.REVIEW_PAD + 2 * core.REVIEW_LINE + core.REVIEW_LINE + 20 + core.REVIEW_GAP)
-    pixels = np.asarray(sheet)
-    top = core.REVIEW_PAD + core.REVIEW_LINE * 5 + core.REVIEW_LINE
-    cell = pixels[top:top + height, core.REVIEW_PAD:core.REVIEW_PAD + width]
-    assert np.array_equal(cell[frames[0][..., 3] > 0][:, :3], frames[0][frames[0][..., 3] > 0][:, :3])
-
+# ----------------------------------------------------------------------------- A3-T7 meta
 
 FILE_REF_SCHEMA = {"type": "object", "required": ["path", "sha256"], "properties": {
     "path": {"type": "string", "pattern": r"^(?!/)(?![A-Za-z][A-Za-z0-9+.-]*:)[^\\]+$"},
